@@ -7,6 +7,9 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.models import User
 from django.shortcuts import render, redirect
 from django.contrib import messages
+from django.shortcuts import render, get_object_or_404, redirect
+from products.models import Product
+
 
 # Vista de registro
 class RegisterView(CreateView):
@@ -42,3 +45,36 @@ def gestionar_usuarios(request):
         messages.success(request, f"El usuario '{user.username}' ahora es administrador.")
         return redirect('gestionar_usuarios')
     return render(request, 'accounts/gestionar_usuarios.html', {'usuarios': usuarios})
+
+# Mostrar todos los productos
+def lista_productos(request):
+    productos = Product.objects.filter(disponible=True)
+    return render(request, 'productos/lista.html', {'productos': productos})
+
+# Mostrar detalle de un producto
+def detalle_producto(request, producto_id):
+    producto = get_object_or_404(Product, id=producto_id)
+    return render(request, 'productos/detalle.html', {'producto': producto})
+
+
+# 🛒 Carrito con sesión
+def agregar_al_carrito(request, producto_id):
+    carrito = request.session.get('carrito', {})
+    carrito[producto_id] = carrito.get(producto_id, 0) + 1
+    request.session['carrito'] = carrito
+    return redirect('lista_productos')
+
+
+def eliminar_del_carrito(request, producto_id):
+    carrito = request.session.get('carrito', {})
+    if str(producto_id) in carrito:
+        del carrito[str(producto_id)]
+    request.session['carrito'] = carrito
+    return redirect('ver_carrito')
+
+
+def ver_carrito(request):
+    carrito = request.session.get('carrito', {})
+    productos = Product.objects.filter(id__in=carrito.keys())
+    total = sum(p.precio * carrito[str(p.id)] for p in productos)
+    return render(request, 'productos/carrito.html', {'productos': productos, 'carrito': carrito, 'total': total})

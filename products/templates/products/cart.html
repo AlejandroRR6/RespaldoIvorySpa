@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>🛒 Mi carrito</h2>
+
+    {% if items %}
+        <table class="table table-bordered mt-3 text-center align-middle" id="cart-table">
+            <thead class="table-light">
+                <tr>
+                    <th>Producto</th>
+                    <th>Cantidad</th>
+                    <th>Precio</th>
+                    <th>Subtotal</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr id="item-{{ item.id }}">
+                    <td>{{ item.product.name }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>${{ item.product.price|floatformat:2 }}</td>
+                    <td>${{ item.subtotal|floatformat:2 }}</td>
+                    <td>
+                        <button class="btn btn-danger btn-sm remove-item" data-item-id="{{ item.id }}">
+                            🗑️ Eliminar
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="text-end mt-3">
+            <h4>Total: <strong id="cart-total">${{ total|floatformat:2 }}</strong></h4>
+        </div>
+
+    {% else %}
+        <div class="alert alert-warning mt-3" role="alert">
+            No tienes productos en tu carrito.
+        </div>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const removeButtons = document.querySelectorAll(".remove-item");
+
+    removeButtons.forEach(button => {
+        button.addEventListener("click", function() {
+            const itemId = this.dataset.itemId;
+
+            fetch(`/products/cart/remove/${itemId}/`, {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": getCookie("csrftoken"),
+                },
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Eliminar la fila del carrito
+                    const row = document.getElementById(`item-${itemId}`);
+                    if (row) row.remove();
+
+                    // Actualizar el total
+                    const totalElement = document.getElementById("cart-total");
+                    totalElement.textContent = `$${data.new_total.toFixed(2)}`;
+
+                    // Mostrar alerta si el carrito queda vacío
+                    if (data.new_total === 0) {
+                        document.querySelector("#cart-table").remove();
+                        const emptyMsg = document.createElement("div");
+                        emptyMsg.className = "alert alert-warning mt-3";
+                        emptyMsg.textContent = "No tienes productos en tu carrito.";
+                        document.querySelector(".container").appendChild(emptyMsg);
+                    }
+                }
+            });
+        });
+    });
+
+    // Helper para obtener el token CSRF de las cookies
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== "") {
+            const cookies = document.cookie.split(";");
+            for (let cookie of cookies) {
+                cookie = cookie.trim();
+                if (cookie.startsWith(name + "=")) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+});
+</script>
+{% endblock %}

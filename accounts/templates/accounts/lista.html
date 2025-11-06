@@ -1,0 +1,15 @@
+<h1>Productos</h1>
+<ul>
+  {% for p in productos %}
+    <li>
+      <a href="{% url 'detalle_producto' p.id %}">
+        {{ p.nombre }} - ${{ p.precio }}
+      </a>
+      <a href="{% url 'agregar_al_carrito' p.id %}">🛒 Agregar</a>
+    </li>
+  {% empty %}
+    <li>No hay productos disponibles</li>
+  {% endfor %}
+</ul>
+
+<a href="{% url 'ver_carrito' %}">Ver carrito</a>

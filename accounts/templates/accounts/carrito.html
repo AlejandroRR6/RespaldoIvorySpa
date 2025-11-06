@@ -1,0 +1,14 @@
+<h1>Tu carrito</h1>
+<ul>
+  {% for p in productos %}
+    <li>
+      {{ p.nombre }} - ${{ p.precio }} x {{ carrito.p.id }}
+      <a href="{% url 'eliminar_del_carrito' p.id %}">❌ Eliminar</a>
+    </li>
+  {% empty %}
+    <li>No hay productos en el carrito</li>
+  {% endfor %}
+</ul>
+
+<p>Total: ${{ total }}</p>
+<a href="{% url 'lista_productos' %}">Seguir comprando</a>
